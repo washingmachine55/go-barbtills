@@ -70,12 +70,20 @@ func runGitCmd(cmd string) {
 // gitRepoStatus is one repo's porcelain status, grouped by what happened to
 // each file.
 type gitRepoStatus struct {
-	Path      string   `json:"path"`
-	RepoName  string   `json:"repo_name"`
-	Modified  []string `json:"modified"`
-	Untracked []string `json:"untracked"`
-	Added     []string `json:"added"`
-	Deleted   []string `json:"deleted"`
+	Path       string      `json:"path"`
+	RepoName   string      `json:"name"`
+	FileStatus *FileStatus `json:"files,omitzero"`
+}
+
+type FileStatus struct {
+	Modified  []string `json:"modified,omitempty"`
+	Untracked []string `json:"untracked,omitempty"`
+	Added     []string `json:"added,omitempty"`
+	Deleted   []string `json:"deleted,omitempty"`
+}
+
+func (f *FileStatus) IsZero() bool {
+	return f == nil || (len(f.Modified) == 0 && len(f.Untracked) == 0 && len(f.Added) == 0 && len(f.Deleted) == 0)
 }
 
 func runGitStatus() {
@@ -105,10 +113,10 @@ func runGitStatus() {
 			"[Results]",
 			"path", r.Path,
 			"repo_name", r.RepoName,
-			"modified", r.Modified,
-			"untracked", r.Untracked,
-			"added", r.Added,
-			"deleted", r.Deleted,
+			"modified", r.FileStatus.Modified,
+			"untracked", r.FileStatus.Untracked,
+			"added", r.FileStatus.Added,
+			"deleted", r.FileStatus.Deleted,
 		)
 	}
 }
@@ -122,24 +130,26 @@ func parseGitStatus(path, porcelain string) gitRepoStatus {
 	}
 
 	status := gitRepoStatus{
-		Path:      path,
-		RepoName:  repoName,
-		Modified:  []string{},
-		Untracked: []string{},
-		Added:     []string{},
-		Deleted:   []string{},
+		Path:     path,
+		RepoName: repoName,
+		FileStatus: &FileStatus{
+			Modified:  []string{},
+			Untracked: []string{},
+			Added:     []string{},
+			Deleted:   []string{},
+		},
 	}
 	for _, line := range strings.Split(porcelain, "\n") {
 		entry := strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(entry, "??"):
-			status.Untracked = append(status.Untracked, strings.Trim(entry, "?? "))
+			status.FileStatus.Untracked = append(status.FileStatus.Untracked, strings.Trim(entry, "?? "))
 		case strings.HasPrefix(entry, "M"):
-			status.Modified = append(status.Modified, strings.Trim(entry, " M "))
+			status.FileStatus.Modified = append(status.FileStatus.Modified, strings.Trim(entry, " M "))
 		case strings.HasPrefix(entry, "A"):
-			status.Added = append(status.Added, strings.Trim(entry, " A "))
+			status.FileStatus.Added = append(status.FileStatus.Added, strings.Trim(entry, " A "))
 		case strings.HasPrefix(entry, "D"):
-			status.Deleted = append(status.Deleted, strings.Trim(entry, " D "))
+			status.FileStatus.Deleted = append(status.FileStatus.Deleted, strings.Trim(entry, " D "))
 		}
 	}
 	return status
