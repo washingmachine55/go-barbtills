@@ -61,7 +61,7 @@ func runGitCmd(cmd string) {
 	for i := range len(data) - 1 {
 		// git --git-dir /home/hmed42/Work/3-week-plan/.git --work-tree /home/hmed42/Work/3-week-plan/ status
 		compose := fmt.Sprintf("--git-dir %s.git --work-tree %s", data[i], data[i])
-		res := cmdHelper.ExecCommand("git", compose, cmd)
+		res := cmdHelper.ExecCommandCombinedOutput("git", compose, cmd)
 		l.Logger.Info("[Results]", "for", data[i])
 		fmt.Fprintln(os.Stdout, fmt.Sprint(res))
 	}
@@ -84,7 +84,7 @@ func runGitStatus() {
 	repos := make([]gitRepoStatus, 0, max(len(data)-1, 0))
 	for i := range len(data) - 1 {
 		compose := fmt.Sprintf("--git-dir %s.git --work-tree %s", data[i], data[i])
-		res := cmdHelper.ExecCommand("git", compose, "status --porcelain")
+		res := cmdHelper.ExecCommandCombinedOutput("git", compose, "status --porcelain")
 		repos = append(repos, parseGitStatus(data[i], res))
 	}
 

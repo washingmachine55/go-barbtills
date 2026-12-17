@@ -4,6 +4,8 @@ Copyright © 2026 NAME HERE <EMAIL ADDRESS>
 package cmd
 
 import (
+	cmdHelper "barbtils/internal/cmdHelper"
+	l "barbtils/internal/logger"
 	"errors"
 	"fmt"
 	"os"
@@ -11,7 +13,10 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
+
+var workDirPath, gitDirPath string
 
 // syncCmd represents the sync command
 var syncCmd = &cobra.Command{
@@ -23,7 +28,7 @@ and usage of using your command. For example:
 Cobra is a CLI library for Go that empowers applications.
 This application is a tool to generate the needed files
 to quickly create a Cobra application.`,
-	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+	PreRunE: func(cmd *cobra.Command, args []string) error {
 		return confirmArch()
 	},
 	Run: func(cmd *cobra.Command, args []string) {
@@ -41,8 +46,13 @@ and usage of using your command. For example:
 Cobra is a CLI library for Go that empowers applications.
 This application is a tool to generate the needed files
 to quickly create a Cobra application.`,
+	PreRunE: func(cmd *cobra.Command, args []string) error {
+		gitDirPath = os.ExpandEnv(viper.GetString("sync.dotfiles.gitDir"))
+		workDirPath = os.ExpandEnv(viper.GetString("sync.dotfiles.workDir"))
+		return confirmArch()
+	},
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Printf("findInstalledPkgsInConfig: %v\n", findInstalledPkgsInConfig())
+		runGitOnDotfiles()
 	},
 }
 
@@ -124,6 +134,33 @@ func findInstalledPkgsInConfig() []string {
 		fmt.Errorf("errr in dir command: %v", err).Error()
 	}
 	return strings.Split(strings.TrimSpace(string(output)), "\n")
+}
+
+func runGitOnDotfiles() {
+
+	l.Debug("[runGitOnDotfiles]", "workDirPath", workDirPath)
+	l.Debugf("gitDirPath: %v\n", gitDirPath)
+
+	dirs := strings.Join(findInstalledPkgsInConfig(), " $HOME/.config/")
+	dirs = "$HOME/.config/" + dirs
+
+	l.Logger.Debugf("dirs: %v\n", dirs)
+
+	runGitCmdOnDotfiles(gitDirPath, workDirPath, "ls-files --error-unmatch "+dirs)
+}
+
+func runGitCmdOnDotfiles(gitDir, workDir, cmd string) {
+	compose := fmt.Sprintf("--git-dir=%s --work-tree=%s ", gitDir, workDir)
+	_, err := cmdHelper.ExecCommandWithError("git", compose, cmd)
+	if err != "" {
+		l.Logger.Debug("[Sync Dotfiles]", "error", err)
+		parseGitLsFilesError(err)
+	}
+	l.Logger.Debug("[Results]", "for", gitDir)
+}
+
+func parseGitLsFilesError(err string) {
+	fmt.Printf("%v\n", err)
 }
 
 func init() {

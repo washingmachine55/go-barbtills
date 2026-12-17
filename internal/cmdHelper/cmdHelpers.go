@@ -2,9 +2,11 @@ package internal
 
 import (
 	l "barbtils/internal/logger"
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 func GetCWD() string {
@@ -34,7 +36,36 @@ func ParseFileLoc(path string, useHomeDir bool) string {
 	}
 }
 
-func ExecCommand(progName string, fileLocation string, optionalArgs string) string {
+func ExecCommandWithError(progName string, fileLocation string, optionalArgs string) (string, string) {
+	path, pathErr := exec.LookPath(progName)
+	if pathErr != nil {
+		l.Logger.Fatal(pathErr)
+	}
+	l.Logger.Debug("[LookPath]", progName, path)
+
+	fullCommand := fmt.Sprintf("%s %s %s", progName, fileLocation, optionalArgs)
+
+	cmd := exec.Command("sh", "-c", fullCommand)
+
+	l.Logger.Debug("[Full Command]", "cmd", cmd)
+
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	err := cmd.Run()
+
+	stdOut := strings.TrimSpace(stdout.String())
+	stdErr := strings.TrimSpace(stderr.String())
+
+	if err != nil {
+		l.Logger.Debugf("Error trying to exec command: %v", err)
+	}
+
+	return stdOut, stdErr
+}
+
+func ExecCommandCombinedOutput(progName string, fileLocation string, optionalArgs string) string {
 	path, err := exec.LookPath(progName)
 	if err != nil {
 		l.Logger.Fatal(err)

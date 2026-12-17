@@ -139,7 +139,7 @@ func getChildCommand(parentPID int) string {
 
 func getLast5FishCommands() {
 	path := ch.ParseFileLoc(".local/share/fish/fish_history", true)
-	history := ch.ExecCommand("cat", path, " | awk '/paths/ {getline; next} 1' | tail -n 4")
+	history := ch.ExecCommandCombinedOutput("cat", path, " | awk '/paths/ {getline; next} 1' | tail -n 4")
 	rr, err := regexp.Compile(`(\d{10})`)
 	if err != nil {
 		logger.Fatalf("Could not compile regex")

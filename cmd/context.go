@@ -30,7 +30,7 @@ Note: This Command is a WIP, its subcommand git is more functional
 		if len(command) != 0 {
 			l.Debug("[COMMANDS ARR]", "command", command)
 			// ch.ExecCommand(command[0], command[1], command[2])
-			res := ch.ExecCommand(command[0], command[1], command[2])
+			res := ch.ExecCommandCombinedOutput(command[0], command[1], command[2])
 			fmt.Print(res)
 		}
 	},
