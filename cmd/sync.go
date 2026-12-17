@@ -177,3 +177,24 @@ func init() {
 	// is called directly, e.g.:
 	// syncCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
+
+// type ConventionType struct {
+// 	Rc         string
+// 	XDG        string
+// 	ConfigHome string
+// }
+//
+// func filterConventions(s string) (ConventionType, string) {
+// 	configDir, _ := os.UserConfigDir()
+//
+// 	switch s {
+// 	case "~/.config" + s:
+// 		return ConventionType.ConfigHome, ""
+// 	case "." + s + "rc":
+// 		return
+// 	case configDir + "/" + s:
+// 		return
+// 	default:
+// 		return
+// 	}
+// }
